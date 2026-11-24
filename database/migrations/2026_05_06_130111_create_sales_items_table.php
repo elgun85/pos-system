@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Ramsey\Uuid\Type\Decimal;
 
 return new class extends Migration
 {
@@ -19,6 +20,9 @@ return new class extends Migration
             $table->decimal('price', 8, 2);       // Satış qiyməti
             $table->decimal('cost_price', 8, 2)->nullable();  // Xalis mənfəəti hesablamaq üçün (Alış qiyməti)
             $table->decimal('total', 10, 2)->nullable();      // quantity * price            $table->timestamps();
+            $table->string('discount_type', 10)->nullable();
+            $table->decimal('discount_value', 10, 2)->default(0);
+            $table->decimal('discount_amount', 10, 2)->default(0);
             $table->timestamps();
         });
     }

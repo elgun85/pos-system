@@ -16,6 +16,20 @@ use Illuminate\Support\Str;
 
 class SalesService
 {
+    public static function calculateLineDiscount(float $price, float $quantity, ?string $type, float $value): float
+    {
+        $gross = $price * $quantity;
+        $value = max(0, $value);
+
+        $discount = match ($type) {
+            'percent' => $gross * min($value, 100) / 100,
+            'fixed'   => $value * $quantity, // vahid başına
+            default   => 0,
+        };
+        return round(min($discount, $gross), 2); //endirim məbləğdən çox ola bilməz
+    }
+
+    
     public function createSale(array $cart, array $data): Sale
     {
         if (empty($cart)) {
@@ -24,7 +38,9 @@ class SalesService
 
         return DB::transaction(function () use ($cart, $data) {
             // 1) Səbəti məhsul üzrə birləşdiririk və miqdarı yoxlayırıq
-            $quantities = [];
+            $items = [];
+            //   $quantities = [];
+
             foreach ($cart as $cartItem) {
                 $productId = (int) ($cartItem['product_id'] ?? 0);
                 $quantity  = round((float) ($cartItem['quantity'] ?? 0), 2);
@@ -32,16 +48,20 @@ class SalesService
                 if ($productId <= 0 || $quantity <= 0) {
                     throw new Exception(__('resource.quantityZero'));
                 }
-                $quantities[$productId] = ($quantities[$productId]  ?? 0) + $quantity;
+                //   $quantities[$productId] = ($quantities[$productId]  ?? 0) + $quantity;
+                $items[$productId]['quantity'] = ($items[$productId]['quantity'] ?? 0) + $quantity;
+                $items[$productId]['discount_type'] = $cartItem['discount_type'] ?? null;
+                $items[$productId]['discount_value'] = (float) ($cartItem['discount_value'] ?? 0);
             }
             // Deadlock olmasın deyə həmişə eyni ardıcıllıqla kilidləyirik
-            ksort($quantities);
+            ksort($items);
 
             // 2) Qiymət və maya dəyəri DB-dən, stok isə kilidlə yoxlanır
             $lines = [];
             $subtotal = 0.0;
 
-            foreach ($quantities as $productId => $quantity) {
+            foreach ($items as $productId => $item) {
+                $quantity = $item['quantity'];
                 $product = Product::find($productId);
                 if (!$product || $product->sale_price === null) {
                     throw new Exception(__('resource.productNotFound'));
@@ -56,7 +76,9 @@ class SalesService
                 }
 
                 $price = (float) $product->sale_price;
-                $lineTotal = round($quantity * $price, 2);
+                $gross        = round($quantity * $price, 2);
+                $lineDiscount = self::calculateLineDiscount($price, $quantity, $item['discount_type'], $item['discount_value']);
+                $lineTotal    = round($gross - $lineDiscount, 2);
                 $subtotal += $lineTotal;
 
                 $lines[] = [
@@ -65,6 +87,9 @@ class SalesService
                     'quantity'   => $quantity,
                     'price'      => $price,
                     'cost_price' => (float) ($product->cost_price ?? 0),
+                    'discount_type'   => $lineDiscount > 0 ? $item['discount_type'] : null,
+                    'discount_value'  => $lineDiscount > 0 ? $item['discount_value'] : 0,
+                    'discount_amount' => $lineDiscount,
                     'total'      => $lineTotal,
                 ];
             }
@@ -142,7 +167,9 @@ class SalesService
                     'amount'            => $debt,
                     'type'              => 'debt',
                     'user_id'           => auth()->id(),
-                    'notes'             => "Sale #{$sale->sale_number}" . __('resource.creditBalance'),
+                 //   'notes'             => "Sale #{$sale->sale_number}" . __('resource.creditBalance'),
+                    'notes' => "Sale #{$sale->sale_number} " . __('resource.creditBalance'),
+
                 ]);
             }
 
@@ -154,6 +181,9 @@ class SalesService
                     'quantity'   => $line['quantity'],
                     'price'      => $line['price'],
                     'cost_price' => $line['cost_price'],
+                    'discount_type'   => $line['discount_type'],
+                    'discount_value'  => $line['discount_value'],
+                    'discount_amount' => $line['discount_amount'],
                     'total'      => $line['total'],
                 ]);
 

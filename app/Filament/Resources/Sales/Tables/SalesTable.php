@@ -59,7 +59,7 @@ class SalesTable
                     ->sortable(),
 
                 TextColumn::make('status')
-                  ->label(__('resource.status'))
+                    ->label(__('resource.status'))
                     ->badge()
                     ->formatStateUsing(fn($state) => match ($state) {
                         'draft'              =>    __('resource.sale.draft'),
@@ -108,19 +108,23 @@ class SalesTable
                                     Select::make('product_id')
                                         ->label(__('resource.sale.product'))
                                         ->options(function (Sale $record) {
-                                            return $record->items()
-                                                ->with('product')
-                                                ->get()
-                                                ->mapWithKeys(function ($item) {
-                                                    return [
-                                                        $item->product_id => ($item->product?->name ?? ('#' . $item->product_id))
-                                                            . ' (' . number_format($item->price, 2) . ' ' .__('resource.prefix').' )'
-                                                            . ' — ' . __('resource.sold') . ': '
-                                                            . rtrim(rtrim(number_format((float) $item->quantity, 2, '.', ''), '0'), '.')
+                                            $items = $record->items()->with('product')->get();
 
-                                                    ];
-                                                })
-                                            ;
+                                            // Ümumi endirimin payı (ReturnService ilə eyni düstur)
+                                            $itemsSubtotal = (float) $items->sum('total');
+                                            $factor = $itemsSubtotal > 0 ? (float) $record->total / $itemsSubtotal : 0;
+
+                                            return $items->mapWithKeys(function ($item) use ($factor) {
+                                                $qty = (float) $item->quantity;
+                                                $paidUnit = $qty > 0 ? ((float) $item->total * $factor) / $qty : 0;
+
+                                                return [
+                                                    $item->product_id => ($item->product?->name ?? ('#' . $item->product_id))
+                                                        . ' (' . number_format($paidUnit, 2) . ' ' . trim(__('resource.prefix')) . ')'
+                                                        . ' — ' . __('resource.sold') . ': '
+                                                        . rtrim(rtrim(number_format($qty, 2, '.', ''), '0'), '.'),
+                                                ];
+                                            });
                                         })
                                         ->required()
                                         ->reactive()
@@ -132,7 +136,8 @@ class SalesTable
                                         ->label(__('resource.sale.quantity'))
                                         ->numeric()
                                         ->default(1)
-                                        ->minValue(1)
+                                        ->minValue(0.01)
+                                        ->step(0.01)
                                         ->required(),
 
 

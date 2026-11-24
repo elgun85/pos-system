@@ -234,7 +234,7 @@ return
         "sale_success"                     =>           "Satış uğurla tamamlandı.",
         "sale_errors"                      =>           "Satış zamanı xəta baş verdi: ",
         "cardEmpty"                        =>           "Səbət boşdur. Satış üçün ən azı bir məhsul əlavə edin.",
-        "creditBalance"                    =>           "üzrə nisyə qalıq borc.",
+        "creditBalance"                    =>           " üzrə nisyə qalıq borc.",
 
 
         "name_required"                    =>           "Müştərinin adı mütləq daxil edilməlidir.",
@@ -290,6 +290,8 @@ return
         "total"                            =>           "Cəmi",
         "result"                           =>           "Yekun",
         "discount"                         =>           "Endirim",
+        "discount_add"                     =>           "Əlavə endirim",
+        "items_discount"                   =>           "Məhsul endirimləri",
         "created"                          =>           "Tarix",
         "cashier"                          =>           "Kassir",
         "thank"                            =>           "TƏŞƏKKÜR EDİRİK!",
@@ -312,10 +314,13 @@ return
         "generate_barcode"                 =>           "Unikal barkod generasiya et",
         "customer_deleted"                 =>           "Müştəri silinib",
         "return_debt_note"                 =>           "üzrə qaytarma: borcdan silindi",
-        "stok"                             =>           "Stok",
+        "stock"                             =>           "Stok",
         "status"                           =>           "Status",
         "active"                           =>           "Aktiv",
         "inactive"                         =>           "Passiv",
+        "fixed_per_unit" => "Hər vahid üçün sabit endirim məbləği",
+        "unit_short" => "ədəd",
+
 
 
 
@@ -407,7 +412,8 @@ return
         "receipt_prefix" => "Qəbz nömrəsinin prefiksi",
         "receipt_start_number" => "Başlanğıc qəbz nömrəsi",
         "phone" => "Telefon",
-       "save_success" => "Məlumatlar uğurla yadda saxlanıldı.",
+        "save_success" => "Məlumatlar uğurla yadda saxlanıldı.",
+        "you_saved" => "Qənaətiniz",
 
 
 

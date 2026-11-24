@@ -159,7 +159,8 @@ class ReturnService
                         'user_id'     => auth()->id(),
                         'type'        => 'refund',
                         'amount'      => $debtOffset,
-                        'notes'       => "Sale #{$sale->sale_number}" .__('resource.return_debt_note'),
+                        //   'notes'       => "Sale #{$sale->sale_number}" .__('resource.return_debt_note'),
+                        'notes' => "Sale #{$sale->sale_number} " . __('resource.return_debt_note'),
                     ]);
                 }
             }

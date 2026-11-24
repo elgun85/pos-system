@@ -46,6 +46,8 @@ new class extends Component {
 
     public function updatedCustomerSearch()
     {
+        $this->customer_id = null;
+
         if (strlen($this->customer_search) < 2) {
             $this->customerList = [];
             return;
@@ -80,7 +82,14 @@ new class extends Component {
     public function filteredProducts()
     {
         if (blank($this->search)) {
-            return Product::query()->latest()->with('brand:id,name')->activeProduct()->favoriteProduct()->minimumStock()->limit(30)->get();
+            return Product::query()
+            ->latest()
+            ->with(['brand:id,name', 'inventory:product_id,quantity'])
+            ->activeProduct()
+            ->favoriteProduct()
+            ->minimumStock()
+            ->limit(30)
+            ->get();
         }
 
         return Product::query()
@@ -101,22 +110,33 @@ new class extends Component {
         if (blank($search)) {
             return;
         }
-        $product = Product::where('sku', $search)->first();
+        $product = Product::activeProduct()->where('sku', $search)->first();
         if ($product) {
             $this->addToCart($product->id);
             $this->search = '';
         }
     }
 
+    public function lineDiscount(array $item): float
+    {
+        return SalesService::calculateLineDiscount((float) ($item['sale_price'] ?? 0), (float) ($item['quantity'] ?? 0), $item['discount_type'] ?? null, (float) ($item['discount_value'] ?? 0));
+    }
+
+    public function lineTotal(array $item): float
+    {
+        $gross = (float) ($item['sale_price'] ?? 0) * (float) ($item['quantity'] ?? 0);
+        return round($gross - $this->lineDiscount($item), 2);
+    }
+
     public function addToCart($productId)
     {
-        $product = Product::find($productId);
+        $product = Product::activeProduct()->find($productId);
         if (!$product) {
             return;
         }
 
         $inventory = Inventory::where('product_id', $productId)->first();
-        if (!$inventory || $inventory->quantity < 0) {
+        if (!$inventory || $inventory->quantity <=0) {
             Notification::make()->title(__('resource.no_inventory.error'))->danger()->send();
             return;
         }
@@ -137,6 +157,8 @@ new class extends Component {
                 'sku' => $product->sku,
                 'sale_price' => $product->sale_price,
                 'quantity' => 1,
+                'discount_type' => 'percent',
+                'discount_value' => 0,
             ];
         }
     }
@@ -150,8 +172,17 @@ new class extends Component {
                 ->title($removedItem['name'] . ' ' . __('resource.cart.remove'))
                 ->warning()
                 ->send();
+                $this->clampDiscount();
         }
+
+        
     }
+
+    private function clampDiscount(): void
+{
+    unset($this->subtotal);
+    $this->discount_amount = max(0, min((float) $this->discount_amount, $this->subtotal));
+}
 
     public function updatedCart(): void
     {
@@ -175,7 +206,17 @@ new class extends Component {
             $this->cart[$id]['sale_price'] = $products[$id]->sale_price;
             $this->cart[$id]['name'] = $products[$id]->name;
             $this->cart[$id]['quantity'] = $qty;
+
+            $type = in_array($item['discount_type'] ?? null, ['percent', 'fixed']) ? $item['discount_type'] : 'percent';
+            $value = max(0, (float) ($item['discount_value'] ?? 0));
+            if ($type === 'percent') {
+                $value = min($value, 100);
+            }
+            $this->cart[$id]['discount_type'] = $type;
+            $this->cart[$id]['discount_value'] = $value;
+          
         }
+          $this->clampDiscount();
     }
 
     public function updatedDiscountAmount(): void
@@ -193,7 +234,8 @@ new class extends Component {
     #[Computed]
     public function subtotal(): float
     {
-        return collect($this->cart)->sum(fn($item) => (float) $item['sale_price'] * (float) $item['quantity']);
+        //   return collect($this->cart)->sum(fn($item) => (float) $item['sale_price'] * (float) $item['quantity']);
+        return round(collect($this->cart)->sum(fn($item) => $this->lineTotal($item)), 2);
     }
 
     #[Computed]
@@ -238,6 +280,18 @@ new class extends Component {
         }
 
         return 0;
+    }
+
+    #[Computed]
+    public function grossTotal(): float
+    {
+        return round(collect($this->cart)->sum(fn($item) => (float) $item['sale_price'] * (float) $item['quantity']), 2);
+    }
+
+    #[Computed]
+    public function itemsDiscount(): float
+    {
+        return round(collect($this->cart)->sum(fn($item) => $this->lineDiscount($item)), 2);
     }
 
     public function checkout(SalesService $salesService)
@@ -344,6 +398,10 @@ new class extends Component {
                 'address' => $this->new_customer_address,
             ]);
 
+            $this->customer_id = $customer->id;
+$this->customer_search = $customer->name;
+$this->customerList = [];
+
             $this->new_customer_name = '';
             $this->new_customer_phone = '';
             $this->new_customer_address = '';
@@ -365,150 +423,202 @@ new class extends Component {
             <!-- CHECKOUT (Səbət tərəfi)-->
             <flux:card class="flex h-full flex-col">
 
-                <div class="border-b border-zinc-200 pb-4">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-2xl font-bold">{{ __('resource.cart') }}</h2>
-                        <span class="rounded-full bg-primary-100 px-3 py-1 text-xs font-medium">
-                            {{ count($this->cart) }} {{ __('resource.product') }}
-                        </span>
-                        <div class="flex justify-between pt-3 text-xl font-bold">
-                            <span class="font-bold text-red-600 text-4xl">
-                                {{ __('resource.prefix') }}{{ number_format($this->total, 2) }}</span>
+
+
+                    <div class="border-b border-zinc-200 pb-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-2xl font-bold">{{ __('resource.cart') }}</h2>
+                            <span class="rounded-full bg-primary-100 px-3 py-1 text-xs font-medium">
+                                {{ count($this->cart) }} {{ __('resource.product') }}
+                            </span>
+                            <div class="flex justify-between pt-3 text-xl font-bold">
+                                <span class="font-bold text-red-600 text-4xl">
+                                    {{ __('resource.prefix') }}{{ number_format($this->total, 2) }}</span>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- CART ITEMS -->
-                <div class="flex-1 space-y-2 overflow-y-auto py-4">
-                    @forelse($this->cart as $cartItem)
-                        <div class="flex items-center rounded-lg border border-gray-200 bg-gray-50 p-3">
-                            <div class="flex-1 font-medium truncate">
-                                {{ $cartItem['name'] }} / {{ $cartItem['brand'] }}
-                                <span class="text-xs text-zinc-500">(SKU: {{ $cartItem['sku'] }})</span>
+                    <!-- CART ITEMS -->
+                    <div class="flex-1 space-y-2 overflow-y-auto py-4">
+                        @forelse($this->cart as $cartItem)
+                            <div class="flex items-center rounded-lg border border-gray-200 bg-gray-50 p-3">
+                                <div class="flex-1 font-medium truncate">
+                                    {{ $cartItem['name'] }} / {{ $cartItem['brand'] }}
+                                    <span class="text-xs text-zinc-500">(SKU: {{ $cartItem['sku'] }})</span>
+                                </div>
+
+                                <div class="mx-2 flex items-center gap-1">
+                                    <input type="number" min="0" step="0.01" placeholder="0"
+                                        wire:model.live.debounce.500ms="cart.{{ $cartItem['product_id'] }}.discount_value"
+                                        class="w-16 rounded border border-zinc-300 px-1 py-1 text-center text-sm">
+{{--                                     <select wire:model.live="cart.{{ $cartItem['product_id'] }}.discount_type"
+                                        class="rounded border border-zinc-300 py-1 pl-1 pr-6 text-sm">
+                                        <option value="fixed">{{ __('resource.prefix') }}</option>
+                                        <option value="percent">%</option>
+
+                                    </select> --}}
+
+                                    <select title="{{ __('resource.fixed_per_unit') }}"
+                                        wire:model.live="cart.{{ $cartItem['product_id'] }}.discount_type"
+                                        class="rounded border border-zinc-300 py-1 pl-1 pr-6 text-sm">
+                                        <option value="fixed">
+                                            {{ trim(__('resource.prefix')) }}/{{ __('resource.unit_short') }}</option>
+                                        <option value="percent">%</option>
+                                    </select>
+                                </div>
+
+                                <div class="mx-4 w-14">
+                                    <input type="number" value="{{ $cartItem['quantity'] }}" min="1"
+                                        wire:model.live.debounce.500ms="cart.{{ $cartItem['product_id'] }}.quantity"
+                                        class="w-full border-0 bg-transparent text-center focus:ring-0">
+                                </div>
+
+                                @php
+                                    $gross = (float) $cartItem['sale_price'] * (float) $cartItem['quantity'];
+                                    $disc = $this->lineDiscount($cartItem);
+                                @endphp
+                                <div class="w-44 text-right text-sm font-medium text-zinc-600">
+                                    {{ $cartItem['quantity'] }} x
+                                    {{ __('resource.prefix') }}{{ number_format($cartItem['sale_price'], 2) }}
+                                    @if ($disc > 0)
+                                        <div class="text-xs text-red-500">
+                                            -{{ __('resource.prefix') }}{{ number_format($disc, 2) }}</div>
+                                    @endif
+                                    = {{ __('resource.prefix') }}{{ number_format($gross - $disc, 2) }}
+                                </div>
+
+                                <div class="ml-8">
+                                    <flux:button size="sm" variant="danger"
+                                        wire:click="removeFromCart({{ $cartItem['product_id'] }})">
+                                        ✕
+                                    </flux:button>
+                                </div>
                             </div>
+                        @empty
+                            <div class="text-center text-red-500 py-10">{{ __('resource.cart_empty') }} </div>
+                        @endforelse
+                    </div>
 
-                            <div class="mx-4 w-14">
-                                <input type="number" value="{{ $cartItem['quantity'] }}" min="1"
-                                    wire:model.live.debounce.500ms="cart.{{ $cartItem['product_id'] }}.quantity"
-                                    class="w-full border-0 bg-transparent text-center focus:ring-0">
-                            </div>
+                    <!-- TOTAL -->
+                    <div class="border-t pt-4 space-y-2">
 
-                            <div class="w-40 text-right text-sm font-medium text-zinc-600">
-                                {{ $cartItem['quantity'] }} x
-                                {{ __('resource.prefix') }}{{ number_format($cartItem['sale_price'], 2) }} =
-                                {{ __('resource.prefix') }}{{ number_format(((int) ($cartItem['quantity'] ?: 0)) * ((float) ($cartItem['sale_price'] ?: 0)), 2) }}
-                            </div>
+                        <!-- MÜŞTƏRİ SEÇİMİ VƏ SÜRƏTLİ ƏLAVƏ ET DÜYMƏSİ -->
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm font-medium"> {{ __('resource.customer') }}</span>
+                                <div class="relative flex-1">
 
-                            <div class="ml-8">
-                                <flux:button size="sm" variant="danger"
-                                    wire:click="removeFromCart({{ $cartItem['product_id'] }})">
-                                    ✕
+                                    <input type="text" wire:model.live.debounce.300ms="customer_search"
+                                        placeholder="{{ __('resource.search') }}"
+                                        class="w-full border-accent-foreground border-0 rounded px-3 py-2 ">
+
+                                    @if (count($customerList))
+
+                                        <div
+                                            class="absolute left-0 top-full z-50 w-full bg-white border-0 rounded shadow max-h-64 overflow-y-auto">
+
+                                            @foreach ($customerList as $customer)
+                                                <div wire:click="selectCustomer({{ $customer->id }})"
+                                                    class="px-3 py-2 hover:bg-gray-100 border-0 cursor-pointer">
+
+                                                    {{ $customer->name }}
+
+                                                    @if ($customer->phone)
+                                                        ({{ $customer->phone }})
+                                                    @endif
+
+                                                    @if ($customer->address)
+                                                        - {{ $customer->address }}
+                                                    @endif
+
+                                                </div>
+                                            @endforeach
+
+                                        </div>
+
+                                    @endif
+                                </div>
+
+                                <flux:button size="sm" variant="subtle" icon="plus" class="text-xs"
+                                    x-on:click="openModal = true">
+                                    {{ __('resource.new_customer') }}
                                 </flux:button>
                             </div>
-                        </div>
-                    @empty
-                        <div class="text-center text-red-500 py-10">{{ __('resource.cart_empty') }} </div>
-                    @endforelse
-                </div>
 
-                <!-- TOTAL -->
-                <div class="border-t pt-4 space-y-2">
-
-                    <!-- MÜŞTƏRİ SEÇİMİ VƏ SÜRƏTLİ ƏLAVƏ ET DÜYMƏSİ -->
-                    <div class="space-y-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-sm font-medium"> {{ __('resource.customer') }}</span>
-                            <div class="relative flex-1">
-
-                                <input type="text" wire:model.live.debounce.300ms="customer_search"
-                                    placeholder="{{ __('resource.search') }}"
-                                    class="w-full border-accent-foreground border-0 rounded px-3 py-2 ">
-
-                                @if (count($customerList))
-
-                                    <div
-                                        class="absolute left-0 top-full z-50 w-full bg-white border-0 rounded shadow max-h-64 overflow-y-auto">
-
-                                        @foreach ($customerList as $customer)
-                                            <div wire:click="selectCustomer({{ $customer->id }})"
-                                                class="px-3 py-2 hover:bg-gray-100 border-0 cursor-pointer">
-
-                                                {{ $customer->name }}
-
-                                                @if ($customer->phone)
-                                                    ({{ $customer->phone }})
-                                                @endif
-
-                                                @if ($customer->address)
-                                                    - {{ $customer->address }}
-                                                @endif
-
-                                            </div>
-                                        @endforeach
-
-                                    </div>
-
-                                @endif
-                            </div>
-
-                            <flux:button size="sm" variant="subtle" icon="plus" class="text-xs"
-                                x-on:click="openModal = true">
-                                {{ __('resource.new_customer') }}
-                            </flux:button>
                         </div>
 
-                    </div>
+                        <hr class="border-zinc-200 my-2" />
 
-                    <hr class="border-zinc-200 my-2" />
-
-                    <div class="flex justify-between">
+                        {{--                     <div class="flex justify-between">
                         <span> {{ __('resource.total') }}</span>
                         <span>{{ __('resource.prefix') }}{{ number_format($this->subtotal, 2) }}</span>
-                    </div>
+                    </div> --}}
 
-                    <div class="flex justify-between text-red-500">
+                        {{--                     <div class="flex justify-between text-red-500">
                         <span> {{ __('resource.discount') }} </span>
                         <input type="number" min="0" step="0.01"
                             wire:model.live.debounce.500ms="discount_amount"
                             class="w-24 border-0 bg-transparent text-right focus:ring-0">
+                    </div> --}}
+
+
+
+                        <div class="flex justify-between">
+                            <span>{{ __('resource.total') }}</span>
+                            <span>{{ __('resource.prefix') }}{{ number_format($this->grossTotal, 2) }}</span>
+                        </div>
+
+                        @if ($this->itemsDiscount > 0)
+                            <div class="flex justify-between text-red-500">
+                                <span>{{ __('resource.items_discount') }}</span>
+                                <span>-{{ __('resource.prefix') }}{{ number_format($this->itemsDiscount, 2) }}</span>
+                            </div>
+                        @endif
+
+                        <div class="flex justify-between text-red-500">
+                            <span>{{ __('resource.discount_add') }}</span>
+                            <input type="number" min="0" step="0.01"
+                                wire:model.live.debounce.500ms="discount_amount"
+                                class="w-24 border-0 bg-transparent text-right focus:ring-0">
+                        </div>
+
+                        <div class="flex justify-between">
+                            <span> {{ __('resource.payment_method') }} </span>
+                            <flux:select wire:model="payment_method_id"
+                                placeholder="  {{ __('resource.payment_method') }}" class="w-48">
+                                @foreach ($this->paymentMethods as $method)
+                                    <flux:select.option :value="$method->id">{{ $method->name }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                            @error('payment_method_id')
+                                <div class="text-red-500 text-sm mt-1">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="flex justify-between border-t pt-3 text-xl font-bold">
+                            <span> {{ __('resource.grand_total') }} </span>
+                            <span class="font-bold text-red-600 text-2xl">
+                                {{ __('resource.prefix') }}{{ number_format($this->total, 2) }}</span>
+                        </div>
+
+                        <div class="flex justify-between">
+                            <span>{{ __('resource.change') }}</span>
+                            <span>{{ __('resource.prefix') }}{{ number_format($this->change, 2) }}</span>
+                        </div>
+
+                        <div class="flex justify-between">
+                            <span>{{ __('resource.amount_due') }}</span>
+                            <span>{{ __('resource.prefix') }}{{ number_format($this->deuAmount(), 2) }}</span>
+                        </div>
+
+                        <flux:input placeholder="  {{ __('resource.paid_amount') }}"
+                            wire:model.live.debounce.500ms="paid_amount" type="number" step="0.01" min="0" />
+
+                        <flux:button wire:click="checkout" wire:loading.attr="disabled" variant="primary"
+                            class="w-full">
+                            {{ __('resource.finish_sale') }}
+                        </flux:button>
                     </div>
-
-                    <div class="flex justify-between">
-                        <span> {{ __('resource.payment_method') }} </span>
-                        <flux:select wire:model="payment_method_id" placeholder="  {{ __('resource.payment_method') }}"
-                            class="w-48">
-                            @foreach ($this->paymentMethods as $method)
-                                <flux:select.option :value="$method->id">{{ $method->name }}</flux:select.option>
-                            @endforeach
-                        </flux:select>
-                        @error('payment_method_id')
-                            <div class="text-red-500 text-sm mt-1">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <div class="flex justify-between border-t pt-3 text-xl font-bold">
-                        <span> {{ __('resource.grand_total') }} </span>
-                        <span class="font-bold text-red-600 text-2xl">
-                            {{ __('resource.prefix') }}{{ number_format($this->total, 2) }}</span>
-                    </div>
-
-                    <div class="flex justify-between">
-                        <span>{{ __('resource.change') }}</span>
-                        <span>{{ __('resource.prefix') }}{{ number_format($this->change, 2) }}</span>
-                    </div>
-
-                    <div class="flex justify-between">
-                        <span>{{ __('resource.amount_due') }}</span>
-                        <span>{{ __('resource.prefix') }}{{ number_format($this->deuAmount(), 2) }}</span>
-                    </div>
-
-                    <flux:input placeholder="  {{ __('resource.paid_amount') }}"
-                        wire:model.live.debounce.500ms="paid_amount" type="number" step="0.01" min="0" />
-
-                    <flux:button wire:click="checkout" wire:loading.attr="disabled" variant="primary" class="w-full">
-                        {{ __('resource.finish_sale') }}
-                    </flux:button>
-                </div>
 
             </flux:card>
 
@@ -596,13 +706,13 @@ new class extends Component {
         </div>
     </div>
 
-    <script>
+{{--     <script>
         window.addEventListener('print-receipt', event => {
             const printUrl = event.detail.url;
             const printWindow = window.open(printUrl, '_blank', 'width=800,height=600');
             printWindow.focus();
             printWindow.print();
         });
-    </script>
+    </script> --}}
 
 </div>

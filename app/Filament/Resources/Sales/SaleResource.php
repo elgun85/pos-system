@@ -26,6 +26,10 @@ class SaleResource extends Resource
         return __('resource.sale.navigationLabel');
     }
 
+    public static function getModelLabel(): string
+    {
+        return __('resource.sale.modelLabel');
+    }
 
 
     public  static function getPluralModelLabel(): string

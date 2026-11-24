@@ -13,6 +13,9 @@ class SalesItem extends Model
         'price',
         'total',
         'cost_price',
+        'discount_type',
+        'discount_value',
+        'discount_amount',
     ];
     public function sale()
     {

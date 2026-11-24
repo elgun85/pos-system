@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>{{ $store->name_store  }} #{{ $sale->sale_number }}</title>
+    <title>{{ $store->name_store }} #{{ $sale->sale_number }}</title>
     <style>
         body {
             font-family: 'Courier New', Courier, monospace;
@@ -81,13 +81,13 @@
         {!! Str::markdown($store->receipt_header) !!}
 
         @if ($store->receipt_show_phone)
-            <div>{{__('resource.supplier.phone')}}: {{ $store->phone }}</div>
+            <div>{{ __('resource.supplier.phone') }}: {{ $store->phone }}</div>
         @endif
         @if ($store->receipt_show_address)
-            <div>{{__('resource.supplier.address')}}: {{ $store->address }}</div>
+            <div>{{ __('resource.supplier.address') }}: {{ $store->address }}</div>
         @endif
         @if ($store->receipt_show_vat)
-            <div>{{__('resource.vat')}}: {{ $store->vat }}</div>
+            <div>{{ __('resource.vat') }}: {{ $store->vat }}</div>
         @endif
         <p class="text-left">{{ __('resource.created') }}: {{ $sale->created_at?->format('d.m.Y H:i:s') }}</p>
 
@@ -118,20 +118,62 @@
                     <td class="text-center">{{ rtrim(rtrim(number_format($item->quantity, 2, '.', ''), '0'), '.') }}
                     </td>
                     <td class="text-right">{{ number_format($item->total, 2) }} {{ $store->currency_symbol }}</td>
+
                 </tr>
+
+                @if ((float) $item->discount_amount > 0)
+                    <tr>
+                        <td colspan="3" class="text-right" style="font-size: 10px; padding-top: 0;">
+                            {{ rtrim(rtrim(number_format($item->quantity, 2, '.', ''), '0'), '.') }}
+                            x {{ number_format($item->price, 2) }}
+                            | {{ __('resource.discount') }}:
+                            -{{ number_format($item->discount_amount, 2) }} {{ $store->currency_symbol }}
+                            @if ($item->discount_type === 'percent')
+                                ({{ rtrim(rtrim(number_format($item->discount_value, 2, '.', ''), '0'), '.') }}%)
+                            @endif
+                        </td>
+                    </tr>
+                @endif
             @endforeach
         </tbody>
     </table>
 
     <div class="divider"></div>
 
+    @php
+        $gross = $sale->items->sum(fn($i) => (float) $i->price * (float) $i->quantity);
+        $itemsDiscount = $sale->items->sum(fn($i) => (float) $i->discount_amount);
+        $extraDiscount = (float) $sale->discount;
+        $totalSaved = $itemsDiscount + $extraDiscount;
+    @endphp
+
     <div class="text-right">
-        <p>{{ __('resource.total') }}:
-            {{ number_format($sale->total + $sale->discount, 2) }} {{ $store->currency_symbol }}</p>
+  {{--       <p>{{ __('resource.total') }}:
+            {{ number_format($sale->total + $sale->discount, 2) }} {{ $store->currency_symbol }}</p> --}}
+        <p>{{ __('resource.total') }}: {{ number_format($gross, 2) }} {{ $store->currency_symbol }}</p>
+
+            @if ($itemsDiscount > 0)
+        <p>{{ __('resource.items_discount') }}: -{{ number_format($itemsDiscount, 2) }} {{ $store->currency_symbol }}</p>
+    @endif
+
+    @if ($extraDiscount > 0)
+        <p>{{ __('resource.discount_add') }}: -{{ number_format($extraDiscount, 2) }} {{ $store->currency_symbol }}</p>
+    @endif
+
+    <p class="bold">{{ __('resource.result') }}: {{ number_format($sale->total, 2) }} {{ $store->currency_symbol }}</p>
+
+    @if ($totalSaved > 0)
+        <p style="font-size: 11px;">{{ __('resource.you_saved') }}: {{ number_format($totalSaved, 2) }} {{ $store->currency_symbol }}</p>
+    @endif
+
+{{--     <hr style="color: blue">
+
         @if ($sale->discount > 0)
-            <p>{{ __('resource.discount') }}: -{{ number_format($sale->discount, 2) }} {{ $store->currency_symbol }}</p>
+            <p>{{ __('resource.discount') }}: -{{ number_format($sale->discount, 2) }} {{ $store->currency_symbol }}
+            </p>
         @endif
-        <p class="bold">{{ __('resource.result') }}: {{ number_format($sale->total, 2) }} {{ $store->currency_symbol }}</p>
+        <p class="bold">{{ __('resource.result') }}: {{ number_format($sale->total, 2) }}
+            {{ $store->currency_symbol }}</p> --}}
     </div>
 
     <div class="divider"></div>

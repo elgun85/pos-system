@@ -228,7 +228,7 @@ return [
     "customer_error"                   => "An error occurred:",
     "customerCreditError"              => "A customer must be selected for the remaining credit balance.",
     "cardEmpty"                        => "The cart is empty. Add at least one product to make a sale.",
-    "creditBalance"                    => "Remaining credit balance for",
+    "creditBalance"                    => " remaining credit balance for",
     "customerInformation"              => "Customer Information",
     "pay"                              => "Pay",
     "paySuccess"                       => "Payment was successfully received.",
@@ -253,6 +253,8 @@ return [
     "product"                          => "Product",
     "total"                            => "Total",
     "discount"                         => "Discount",
+    "discount_add"                     => "Additional discount",
+    "items_discount"                   => "Product discounts",
     "payment_method"                   => "Payment Method",
     "grand_total"                      => "Grand Total",
     "change"                           => "Change",
@@ -298,10 +300,12 @@ return [
     "generate_barcode"                 => "Generate Unique Barcode",
     "customer_deleted"                 => "Customer Deleted",
     "return_debt_note"                 => "return: deducted from debt",
-    "stok"                             => "Stock",
     "status"                           => "Status",
     "active"                           => "Active",
     "inactive"                         => "Inactive",
+    "stock"                            => "Stock",
+    "fixed_per_unit" => "Fixed discount amount per unit",
+    "unit_short" => "pc",
 
 
     "cash_header"                      => "Finance & Inventory",
@@ -389,5 +393,6 @@ return [
 
     "phone" => "Phone",
     "save_success" => "Information saved successfully.",
+    "you_saved" => "Your savings",
 
 ];

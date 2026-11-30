@@ -84,6 +84,10 @@ return [
     "analytics.navigationLabel"        => "Charts",
     "analytics.pluralModelLabel"       => "Analytics",
 
+
+    "invenOverview.navigationLabel"    => "Inventory Overview",
+    "invenOverview.pluralModelLabel"   => "Inventory Statistics",
+
     "totalDamage"                      => "Total Loss",
 
     "brand.name"                       => "Brand Name",
@@ -394,5 +398,15 @@ return [
     "phone" => "Phone",
     "save_success" => "Information saved successfully.",
     "you_saved" => "Your savings",
+
+    "taotalStock" => "Total Items in Stock",
+    "inventoryCost" => "Inventory Cost",
+    "potentialValue" => "Potential Sales Value",
+    "potentialProfit" => "Potential Profit",
+    "productTypes" => "Product count: ",
+    "profitMargin" => "Profit margin",
+    "inventory.expected_profit" => "Expected profit",
+
+
 
 ];

@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Analytics;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\InventoryOverview;
 use App\Filament\Pages\POS;
 use App\Filament\Pages\Reports\InventoryReport;
 use App\Filament\Pages\Reports\ProfitReport;
@@ -90,6 +91,7 @@ class AdminPanelProvider extends PanelProvider
                 POS::class,
                 InventoryReport::class,
                 Settings::class,
+                InventoryOverview::class,
                 //   SalesReport::class,
                 // ProfitReport::class,
             ])

@@ -88,6 +88,9 @@ return
         "analytics.navigationLabel"          =>      "Qrafiklər",
         "analytics.pluralModelLabel"         =>      "Analitik statistikalar",
 
+        "invenOverview.navigationLabel"      =>      "Anbar icmalı",
+        "invenOverview.pluralModelLabel"     =>      "Anbar statistikası",
+
         "totalDamage"                      =>           "Ümumi zərər",
 
         "brand.name"                       =>           "Brend adı",
@@ -414,6 +417,14 @@ return
         "phone" => "Telefon",
         "save_success" => "Məlumatlar uğurla yadda saxlanıldı.",
         "you_saved" => "Qənaətiniz",
+        "taotalStock" => "Ümumi məhsul sayı",
+        "inventoryCost" => "Anbarın maya dəyəri",
+        "potentialValue" => "Potensial satış dəyəri",
+        "potentialProfit" => "Potensial mənfəət",
+        "productTypes" => "Məhsul say: ",
+        "profitMargin" => "Mənfəət marjası",
+        "inventory.expected_profit" => "Gözlənilən mənfəət",
+
 
 
 

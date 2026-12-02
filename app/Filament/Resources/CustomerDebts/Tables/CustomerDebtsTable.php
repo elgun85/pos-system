@@ -5,6 +5,7 @@ namespace App\Filament\Resources\CustomerDebts\Tables;
 use App\Enums\PaymentMethodCode;
 use App\Models\CustomerTransaction;
 use App\Models\PaymentMethod;
+use App\Services\CustomerDebtService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -81,8 +82,21 @@ class CustomerDebtsTable
                         Textarea::make('notes')
                             ->label(__('resource.customer_deb.note')),
                     ])
+                    ->authorize(fn(): bool => auth()->user()?->can('ReceiveCustomerPayment') ?? false)
                     ->action(function ($record, array $data) {
-                        DB::transaction(function () use ($record, $data) {
+                        try {
+                            app(CustomerDebtService::class)->receivePayment(
+                                $record,
+                                (float) $data['amount'],
+                                (int) $data['payment_method_id'],
+                                $data['notes'] ?? null,
+                            );
+                        } catch (\DomainException $e) {
+                            Notification::make()->title($e->getMessage())->danger()->send();
+
+                            return;
+                        }
+                        /*                         DB::transaction(function () use ($record, $data) {
                             CustomerTransaction::create([
                                 'customer_id'       => $record->id,
                                 'payment_method_id' => $data['payment_method_id'],
@@ -91,7 +105,7 @@ class CustomerDebtsTable
                                 'amount'            => $data['amount'],
                                 'notes'             => $data['notes'] ?? __('resource.generalDebtPayment'),
                             ]);
-                        });
+                        }); */
 
                         Notification::make()
                             ->title(__('resource.customer_deb.note_det'))

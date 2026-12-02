@@ -50,9 +50,21 @@ class ViewCustomerDebt extends ViewRecord
                     Textarea::make('notes')
                         ->label(__('resource.note')),
                 ])
+                ->authorize(fn(): bool => auth()->user()?->can('ReceiveCustomerPayment') ?? false)
                 ->action(function (array $data) {
+                    try {
+                        app(CustomerDebtService::class)->recivePayment(
+                            $this->record,
+                            (float) $data['amount'],
+                            (int) $data['payment_method_id'],
+                            $data['notes'] ?? null,
+                        );
+                    } catch (\DomainException $e) {
+                        Notification::make()->title($e->getMessage())->danger()->send();
+                        return;
+                    }
 
-                    DB::transaction(function () use ($data) {
+                    /*                     DB::transaction(function () use ($data) {
 
                         CustomerTransaction::create([
                             'customer_id'       => $this->record->id,
@@ -62,7 +74,7 @@ class ViewCustomerDebt extends ViewRecord
                             'amount'            => $data['amount'],
                             'notes' => $data['notes'] ?? __('resource.generalDebtPayment'),
                         ]);
-                    });
+                    }); */
                     Notification::make('')
                         ->title(__('resource.paySuccess'))
                         ->success()

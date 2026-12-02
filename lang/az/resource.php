@@ -424,6 +424,15 @@ return
         "productTypes" => "Məhsul say: ",
         "profitMargin" => "Mənfəət marjası",
         "inventory.expected_profit" => "Gözlənilən mənfəət",
+        "hasLineDiscount" => "Endirim vermək üçün icazəniz yoxdur.",
+        "ReturnSale" => "Satışı qaytarmaq",
+        "ReceiveCustomerPayment" => "Müştəridən borc ödənişi qəbul etmək",
+        "ApplyDiscount" => "Satışda endirim vermək",
+        'payment_amount_positive' => 'Ödəniş məbləği 0-dan böyük olmalıdır.',
+        'payment_amount_exceeds_debt' => 'Ödəniş məbləği müştərinin cari borcundan (:debt) çox ola bilməz.',
+
+
+        //      " " => " ",
 
 
 

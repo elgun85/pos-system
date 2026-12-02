@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+
 use App\Filament\Resources\CustomerDebts\CustomerDebtResource;
 use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
 use Filament\Pages\Dashboard;
@@ -28,7 +29,7 @@ return [
             'pages' => true,
             'widgets' => true,
             'resources' => true,
-            'custom_permissions' => false,
+            'custom_permissions' => true,
         ],
     ],
 
@@ -144,8 +145,18 @@ return [
         'merge' => true,
         'generate' => true,
         'methods' => [
-            'viewAny', 'view', 'create', 'update', 'delete', 'deleteAny', 'restore',
-            'forceDelete', 'forceDeleteAny', 'restoreAny', 'replicate', 'reorder',
+            'viewAny',
+            'view',
+            'create',
+            'update',
+            'delete',
+            'deleteAny',
+            'restore',
+            'forceDelete',
+            'forceDeleteAny',
+            'restoreAny',
+            'replicate',
+            'reorder',
         ],
         'single_parameter_methods' => [
             'viewAny',
@@ -253,7 +264,22 @@ return [
     |
     */
 
-    'custom_permissions' => [],
+    /*     'custom_permissions' => [
+        'ReturnSale' => __('resource.ReturnSale'),
+        'ReceiveCustomerPayment' => __('resource.ReceiveCustomerPayment'),
+        'ApplyDiscount' => __('resource.ApplyDiscount'),
+    ], */
+
+    'custom_permissions' => [
+        'ReturnSale' => 'Satışı qaytarmaq',
+        'ReceiveCustomerPayment' => 'Müştəridən borc ödənişi qəbul etmək',
+        'ApplyDiscount' => 'Satışda endirim vermək',
+    ],
+    /*     'custom_permissions' => [
+    'ReturnSale' => 'Return Sale',
+    'ReceiveCustomerPayment' => 'Receive Customer Payment',
+    'ApplyDiscount' => 'Apply Discount',
+], */
 
     /*
     |--------------------------------------------------------------------------

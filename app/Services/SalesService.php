@@ -29,7 +29,13 @@ class SalesService
         return round(min($discount, $gross), 2); //endirim məbləğdən çox ola bilməz
     }
 
-    
+    protected static function currentUserMayDiscount(): bool
+    {
+        $user = auth()->user();
+        return $user === null || $user->can('ApplyDiscount');
+    }
+
+
     public function createSale(array $cart, array $data): Sale
     {
         if (empty($cart)) {
@@ -100,6 +106,11 @@ class SalesService
                 min(max((float) ($data['discount_amount'] ?? 0), 0), $subtotal),
                 2
             );
+            // Endirim yalnız müvafiq icazəsi olan istifadəçi tərəfindən verilə bilər
+            $hasLineDiscount = collect($lines)->contains(fn(array $line) => $line['discount_amount'] > 0);
+            if (($discount > 0 || $hasLineDiscount) && ! self::currentUserMayDiscount()) {
+                throw new Exception(__('resource.hasLineDiscount'));
+            }
 
             $netTotal = round($subtotal - $discount, 2);
 
@@ -167,7 +178,7 @@ class SalesService
                     'amount'            => $debt,
                     'type'              => 'debt',
                     'user_id'           => auth()->id(),
-                 //   'notes'             => "Sale #{$sale->sale_number}" . __('resource.creditBalance'),
+                    //   'notes'             => "Sale #{$sale->sale_number}" . __('resource.creditBalance'),
                     'notes' => "Sale #{$sale->sale_number} " . __('resource.creditBalance'),
 
                 ]);

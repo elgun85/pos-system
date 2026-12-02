@@ -179,6 +179,7 @@ class SalesTable
                                 ->send();
                         }
                     })
+                    ->authorize(fn (): bool => auth()->user()?->can('ReturnSale') ?? false )
                     ->hidden(fn(Sale $record) => in_array($record->status, ['cancelled', 'returned', 'draft'], true)),
 
                 ViewAction::make(),

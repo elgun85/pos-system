@@ -4,11 +4,14 @@ namespace App\Filament\Pages;
 
 use App\Filament\Widgets\Inventory\TotalItemStock;
 use BackedEnum;
+use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 class InventoryOverview extends Page
 {
+     use HasPageShield;
+     
     public static function getNavigationGroup(): string
     {
         return __('resource.navigationGroup.analyse');

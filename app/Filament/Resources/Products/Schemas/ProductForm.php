@@ -55,12 +55,14 @@ class ProductForm
                         TextInput::make('cost_price')
                             ->label(__('resource.product.cost_price'))
                             ->numeric()
+                            ->minValue(0)
                             ->prefix(__('resource.prefix')),
 
                         TextInput::make('sale_price')
                             ->label(__('resource.product.sale_price'))
                             ->required()
                             ->numeric()
+                            ->minValue(0)
                             ->prefix(__('resource.prefix')),
                         FileUpload::make('image')
                             ->label(__('resource.product.image'))

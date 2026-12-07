@@ -183,6 +183,7 @@ class PurchaseForm
                                         ->label(__('resource.purchase.quantity'))
                                         ->numeric()
                                         ->default(1)
+                                        ->minValue(0.01)
                                         ->required()
                                         ->live() // Qiymət hesablamaq üçün canlı oxusun
                                         ->placeholder('0.00'),
@@ -192,6 +193,7 @@ class PurchaseForm
                                         ->numeric()
                                         ->prefix(__('resource.prefix'))
                                         ->required()
+                                        ->minValue(0)
                                         ->live()
                                         ->placeholder('0.00'),
                                 ]),

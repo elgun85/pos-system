@@ -6,6 +6,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -30,6 +31,10 @@ class UsersTable
                     ->badge()
                     ->color('info'),
 
+                IconColumn::make('is_active')
+                    ->label(__('Aktiv'))
+                    ->boolean(),
+
                 TextColumn::make('created_at')
                     ->label(__('resource.users.created_at'))
                     ->dateTime()
@@ -46,7 +51,7 @@ class UsersTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()->authorizeIndividualRecords('delete'),
                 ]),
             ]);
     }

@@ -2,13 +2,14 @@
 
 namespace App\Policies;
 
+use App\Models\User;
 use Illuminate\Foundation\Auth\User as AuthUser;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class UserPolicy
 {
     use HandlesAuthorization;
-    
+
     public function viewAny(AuthUser $authUser): bool
     {
         return $authUser->can('ViewAny:User');
@@ -24,14 +25,43 @@ class UserPolicy
         return $authUser->can('Create:User');
     }
 
-    public function update(AuthUser $authUser): bool
+    public function update(AuthUser $authUser, ?AuthUser $user = null): bool
     {
-        return $authUser->can('Update:User');
+        if (! $authUser->can('Update:User')) {
+            return false;
+        }
+        //   return $authUser->can('Update:User');
+        return !($user && $this->isSuperAdmin($user) && !$this->isSuperAdmin($authUser));
     }
 
-    public function delete(AuthUser $authUser): bool
+    public function delete(AuthUser $authUser, ?AuthUser $user = null): bool
     {
-        return $authUser->can('Delete:User');
+        // return $authUser->can('Delete:User');
+        if (! $authUser->can('Delete:User')) {
+            return false;
+        }
+        if ($user === null) {
+            return true;
+        }
+        if ($authUser->is(($user))) {
+            return false;
+        }
+
+        if ($this->isSuperAdmin($user)) {
+            return $this->isSuperAdmin($authUser)
+                && User::role($this->isSuperAdmin())->count() > 1;
+        }
+        return true;
+    }
+
+    protected function superAdminRole(): string
+    {
+        return (string) config('filament-shield.super_admin.name', 'super_admin');
+    }
+
+    protected function isSuperAdmin(AuthUser $user): bool
+    {
+        return method_exists($user, 'hasRole') && $user->hasRole($this->superAdminRole());
     }
 
     public function deleteAny(AuthUser $authUser): bool
@@ -68,5 +98,4 @@ class UserPolicy
     {
         return $authUser->can('Reorder:User');
     }
-
 }

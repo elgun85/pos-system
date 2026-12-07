@@ -78,7 +78,7 @@
         @endif
 
         <h2 style="margin:0;">{{ $store->name_store }}</h2>
-        {!! Str::markdown($store->receipt_header) !!}
+        {!! Str::markdown($store->receipt_header, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}
 
         @if ($store->receipt_show_phone)
             <div>{{ __('resource.supplier.phone') }}: {{ $store->phone }}</div>

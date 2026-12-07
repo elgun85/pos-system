@@ -69,7 +69,7 @@ class SalesService
             foreach ($items as $productId => $item) {
                 $quantity = $item['quantity'];
                 $product = Product::find($productId);
-                if (!$product || $product->sale_price === null) {
+                if (! $product || $product->status !== 'active' || $product->sale_price === null || (float) $product->sale_price < 0) {
                     throw new Exception(__('resource.productNotFound'));
                 }
 

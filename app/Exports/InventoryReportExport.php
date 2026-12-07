@@ -43,13 +43,23 @@ class InventoryReportExport
                 ->lazy(1000)
                 ->each(function ($item) use ($file) {
                     fputcsv($file, [
-                        $item->product?->name ?? '',
-                        $item->product?->category?->name ?? '',
+                        self::csvSafe($item->product?->name),
+                        self::csvSafe($item->product?->category?->name),
                         $item->quantity,
                     ]);
                 });
             fclose($file);
         };
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Excel formula inyeksiyasının qarşısını alır: =, +, -, @ və ya tab ilə başlayan xana mətn kimi açılır.
+     */
+    private static function csvSafe(?string $value): string
+    {
+        $value = (string) $value;
+
+        return preg_match('/^[=+\-@\t\r]/', $value) ? "'" . $value : $value;
     }
 }

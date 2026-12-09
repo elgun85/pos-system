@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="az">
+<html lang={{app()->getLocale()}}>
 
 <head>
     <meta charset="UTF-8">

@@ -406,12 +406,12 @@ return [
     "productTypes" => "Product count: ",
     "profitMargin" => "Profit margin",
     "inventory.expected_profit" => "Expected profit",
-    "hasLineDiscount" => "You do not have permission to give discounts..",
+    "hasLineDiscount" => "You do not have permission to give discounts.",
     "ReturnSale" => "Return Sale",
     "ReceiveCustomerPayment" => "Receive Customer Debt Payment",
     "ApplyDiscount" => "Apply Discount",
-    "payment_amount_positive" => " The payment amount must be greater than 0.",
-    "payment_amount_exceeds_debt" => " The payment amount cannot exceed the customer\'s current debt (:debt).",
+    "payment_amount_positive" => "The payment amount must be greater than 0.",
+    "payment_amount_exceeds_debt" => "The payment amount cannot exceed the customer's current debt (:debt).",
 
 
 

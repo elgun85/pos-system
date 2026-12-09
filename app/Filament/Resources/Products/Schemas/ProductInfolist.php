@@ -71,7 +71,7 @@ class ProductInfolist
                 TextEntry::make('is_favorite')
                     ->label(__('resource.product.favorite'))
                     ->badge()
-                    ->formatStateUsing(fn($state) => $state ? 'Favori' : 'Adi')
+                    ->formatStateUsing(fn($state) => $state ? __('resource.active') : __('resource.inactive'))
                     ->color(fn($state) => $state ? 'warning' : 'gray'),
 
             ]);

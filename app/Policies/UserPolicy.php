@@ -49,7 +49,7 @@ class UserPolicy
 
         if ($this->isSuperAdmin($user)) {
             return $this->isSuperAdmin($authUser)
-                && User::role($this->isSuperAdmin())->count() > 1;
+                && User::role($this->superAdminRole())->count() > 1;
         }
         return true;
     }

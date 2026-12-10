@@ -62,7 +62,7 @@ return [
 
         'backup_d' => [
             'driver' => 'local',
-            'root'   => 'D:/POS-Backups',
+            'root' => is_dir('D:/') ? 'D:/POS-Backups' : storage_path('app/backups'),
             'throw'  => true,
         ],
 

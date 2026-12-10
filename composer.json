@@ -1,10 +1,11 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/livewire-starter-kit",
-    "type": "project",
-    "description": "The official Laravel starter kit for Livewire.",
-    "keywords": ["laravel", "framework"],
-    "license": "MIT",
+
+ "name": "yourname/pos-system",
+"type": "project",
+"description": "POS and Inventory Management System",
+"keywords": ["laravel", "framework"],
+"license": "proprietary",
     "require": {
         "php": "^8.3",
         "bezhansalleh/filament-shield": "^4.3",

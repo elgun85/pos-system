@@ -413,6 +413,10 @@ return [
     "payment_amount_positive" => "The payment amount must be greater than 0.",
     "payment_amount_exceeds_debt" => "The payment amount cannot exceed the customer's current debt (:debt).",
 
+    "permissions.return_sale" => "Return Sale",
+    "permissions.receive_customer_payment" => "Receive Customer Debt Payment",
+    "permissions.apply_discount" => "Apply Discount",
+
 
 
     //    "" => "",

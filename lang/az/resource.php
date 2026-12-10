@@ -147,7 +147,7 @@ return
         "purchase.number"                  =>           "Qaimənin nömrəsi",
         "purchase.supp_name"               =>           "Təchizatçı",
         "purchase.total_price"             =>           "Ümumi məbləğ",
-        "purchase.total_price.placeholder" =>           "Ümumi məbləği daxil edin" ,
+        "purchase.total_price.placeholder" =>           "Ümumi məbləği daxil edin",
         "purchase.status"                  =>           "Anbara daxil edilsin?",
         "purchase.status.placeholder"      =>           "Aktiv olduqda məhsullar anbar qalığına əlavə ediləcək",
         "purchase.quantity"                =>           "Say",
@@ -430,6 +430,10 @@ return
         "ApplyDiscount" => "Satışda endirim vermək",
         'payment_amount_positive' => 'Ödəniş məbləği 0-dan böyük olmalıdır.',
         'payment_amount_exceeds_debt' => 'Ödəniş məbləği müştərinin cari borcundan (:debt) çox ola bilməz.',
+
+        "permissions.return_sale" => "Satışı qaytarmaq",
+        "permissions.receive_customer_payment" => "Müştəridən borc ödənişi qəbul etmək",
+        "permissions.apply_discount" => "Satışda endirim vermək",
 
 
         //      " " => " ",
